@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word 排版器 · 模板驱动的文档排版工具</title>
+<style>
+  :root{
+    --bg:#eef0f3;
+    --panel:#ffffff;
+    --line:#e3e6eb;
+    --line-2:#eef0f4;
+    --text:#1d2129;
+    --sub:#6b7280;
+    --accent:#2f6bf6;
+    --accent-soft:#eaf0ff;
+    --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:13px;-webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font-family:inherit;font-size:13px;color:inherit}
+
+  .topbar{
+    height:54px;display:flex;align-items:center;gap:14px;padding:0 16px;
+    background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px;letter-spacing:.2px;white-space:nowrap}
+  .brand-mark{
+    width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,#2f6bf6,#5b8dff);
+    color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;
+  }
+  .brand small{font-weight:400;color:var(--sub);font-size:12px;margin-left:2px}
+  .topbar .spacer{flex:1}
+  .tb-group{display:flex;align-items:center;gap:8px}
+
+  .btn{
+    height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line);
+    background:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    white-space:nowrap;transition:.14s;color:#374151;
+  }
+  .btn:hover{border-color:#c9d2e3;background:#f7f9fc;color:var(--text)}
+  .btn:active{transform:translateY(.5px)}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+  .btn-primary:hover{background:#2559d8;border-color:#2559d8;color:#fff}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--sub)}
+  .btn-ghost:hover{background:#f2f4f8;color:var(--text)}
+  .btn svg{width:14px;height:14px;flex:none}
+  #btnView{display:none}
+
+  .app{
+    display:grid;grid-template-columns:320px minmax(300px,1fr) minmax(380px,1.15fr);
+    height:calc(100vh - 54px);
+  }
+
+  .panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px 0 40px}
+  .panel::-webkit-scrollbar,.editor-wrap::-webkit-scrollbar,.preview::-webkit-scrollbar{width:10px;height:10px}
+  .panel::-webkit-scrollbar-thumb,.editor-wrap::-webkit-scrollbar-thumb,.preview::-webkit-scrollbar-thumb{
+    background:#cfd5e0;border-radius:6px;border:3px solid transparent;background-clip:content-box;
+  }
+  .panel-sec{border-bottom:1px solid var(--line-2)}
+  .panel-sec>summary{
+    list-style:none;cursor:pointer;padding:11px 16px;display:flex;align-items:center;gap:7px;
+    font-weight:600;font-size:12.5px;color:#2b3240;user-select:none;
+  }
+  .panel-sec>summary::-webkit-details-marker{display:none}
+  .panel-sec>summary::after{
+    content:"";margin-left:auto;width:7px;height:7px;border-right:1.6px solid #9aa3b2;
+    border-bottom:1.6px solid #9aa3b2;transform:rotate(45deg) translateY(-2px);transition:.2s;
+  }
+  .panel-sec[open]>summary::after{transform:rotate(-135deg) translateY(-1px)}
+  .panel-sec>summary .dot{width:5px;height:5px;border-radius:50%;background:#b6c0d0}
+  .panel-body{padding:2px 16px 14px}
+
+  .field{margin-bottom:9px}
+  .field>label{display:block;font-size:11.5px;color:var(--sub);margin-bottom:4px;letter-spacing:.2px}
+  .row{display:flex;gap:7px}
+  .row>*{flex:1;min-width:0}
+  select,input[type=text],input[type=number]{
+    width:100%;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:6px;
+    background:#fff;outline:none;transition:.14s;
+  }
+  select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1 3.2 5 7.2 9 3.2' fill='none' stroke='%238a93a3' stroke-width='1.4' stroke-linecap='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center;padding-right:24px}
+  select:hover,input:hover{border-color:#cfd8e8}
+  select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,107,246,.12)}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .unit-input{position:relative}
+  .unit-input input{padding-right:26px}
+  .unit-input span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10.5px;color:#9aa3b2;pointer-events:none}
+
+  .chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;color:#374151;user-select:none;padding:2px 0}
+  .chk input{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;margin:0}
+
+  .panel-footer{padding:14px 16px 0}
+  .export-btn{width:100%;height:38px;justify-content:center;font-size:13.5px}
+
+  .import-info{
+    margin:10px 16px 4px;padding:9px 11px;border-radius:7px;background:var(--accent-soft);
+    border:1px solid #d6e2ff;font-size:11.5px;line-height:1.75;color:#2a4c94;display:none;
+  }
+  .import-info b{font-weight:600}
+  .import-info .warn{color:#a35a00}
+
+  .editor-wrap{display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);min-width:0}
+  .editor-bar{
+    height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;
+    border-bottom:1px solid var(--line-2);flex:none;background:#fbfcfe;
+  }
+  .editor-bar .tag{font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:5px}
+  .editor-bar select{height:26px;font-size:12px;width:auto;min-width:96px;padding-right:22px}
+  .editor-bar .grow{flex:1}
+  .mini{height:26px;padding:0 9px;font-size:12px;border-radius:5px}
+  #content{
+    flex:1;border:0;outline:none;resize:none;padding:18px 20px 60px;
+    font-size:13.5px;line-height:1.85;color:#252b36;background:#fff;
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+  }
+  #content::placeholder{color:#b3bac6}
+  .editor-foot{
+    height:30px;flex:none;border-top:1px solid var(--line-2);background:#fbfcfe;
+    display:flex;align-items:center;gap:14px;padding:0 12px;font-size:11.5px;color:var(--sub);
+  }
+  .editor-foot .k{color:#9aa3b2}
+
+  .preview{background:#e6e9ee;overflow:auto;position:relative;padding:22px}
+  .preview-scale{position:relative;margin:0 auto}
+  .pages{position:absolute;top:0;left:0;transform-origin:top left}
+  .page{
+    position:relative;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.10);
+    margin-bottom:18px;overflow:hidden;
+  }
+  .page-content{position:absolute;overflow:hidden}
+  .page-hd,.page-ft{
+    position:absolute;font-size:9pt;color:#666;line-height:1.4;
+  }
+  .page-ft{left:0;right:0;text-align:center}
+  .p{white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word}
+  .p.list{display:flex;gap:.4em}
+  .p.list .marker{flex:none}
+  .p.list .txt{flex:1;min-width:0;white-space:pre-wrap}
+
+  .preview-empty{
+    position:absolute;inset:0;display:grid;place-items:center;color:#98a1b0;font-size:13px;pointer-events:none;
+  }
+
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(17,24,39,.42);display:none;z-index:100;
+    align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(2px);
+  }
+  .modal-mask.on{display:flex}
+  .modal{
+    background:#fff;border-radius:12px;width:min(620px,100%);max-height:86vh;display:flex;flex-direction:column;
+    box-shadow:0 24px 64px rgba(16,24,40,.24);overflow:hidden;
+  }
+  .modal-h{padding:16px 20px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:10px}
+  .modal-h h3{margin:0;font-size:14.5px;font-weight:600}
+  .modal-h .sub{font-size:11.5px;color:var(--sub)}
+  .modal-b{padding:16px 20px;overflow:auto;flex:1}
+  .modal-f{padding:12px 20px;border-top:1px solid var(--line-2);display:flex;gap:8px;justify-content:flex-end;background:#fbfcfe}
+  .modal textarea{
+    width:100%;height:230px;border:1px solid var(--line);border-radius:8px;padding:12px;outline:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;
+    font-size:12.5px;line-height:1.8;resize:vertical;
+  }
+  .modal textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,107,246,.12)}
+  .hint{font-size:11.5px;color:var(--sub);line-height:1.85;margin:0 0 10px}
+  .hint code{background:#f2f4f8;padding:1px 5px;border-radius:4px;font-size:11px;color:#3d4759}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{
+    font-size:11.5px;padding:4px 9px;border-radius:999px;background:#f2f5fb;border:1px solid #e2e8f5;
+    cursor:pointer;color:#3b567f;
+  }
+  .chip:hover{background:var(--accent-soft);border-color:#c6d6fb;color:#1e4fc4}
+
+  .dropmask{
+    position:fixed;inset:0;background:rgba(47,107,246,.10);border:3px dashed #2f6bf6;z-index:200;
+    display:none;place-items:center;font-size:16px;color:#1e4fc4;font-weight:600;background-color:rgba(255,255,255,.86);
+  }
+  .dropmask.on{display:grid}
+
+  .toast-wrap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{
+    background:rgba(29,33,41,.94);color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,.2);animation:tin .2s ease;max-width:70vw;
+  }
+  .toast.err{background:#b42318}
+  .toast.ok{background:#0f7b5f}
+  @keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  @media (max-width:1180px){
+    .app{grid-template-columns:300px 1fr}
+    .preview{display:none}
+    body.show-preview .panel{display:none}
+    body.show-preview .editor-wrap{display:none}
+    body.show-preview .preview{display:block}
+    body.show-preview .app{grid-template-columns:1fr}
+    #btnView{display:inline-flex}
+  }
+
+  @media print{
+    body{overflow:visible;height:auto;background:#fff}
+    .topbar,.panel,.editor-wrap,.toast-wrap,.modal-mask,.dropmask{display:none!important}
+    .app{display:block;height:auto}
+    .preview{position:static;overflow:visible;background:#fff;padding:0}
+    .preview-scale{transform:none!important;height:auto!important;width:auto!important;margin:0!important}
+    .pages{position:static!important;transform:none!important}
+    .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+    .page:last-child{break-after:auto;page-break-after:auto}
+    @page{margin:0}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="brand-mark">W</span>Word 排版器<small>模板驱动</small></div>
+  <div class="spacer"></div>
+  <div class="tb-group">
+    <button class="btn" id="btnImport" title="导入 .docx 模板，自动读取字体、字号、行距、页边距">📄 导入模板</button>
+    <button class="btn" id="btnRule">✎ 模板规则</button>
+    <button class="btn" id="btnSaveTpl" title="把当前排版方案存成 .json">保存方案</button>
+    <button class="btn" id="btnLoadTpl">载入方案</button>
+    <button class="btn btn-ghost" id="btnPrint" title="打印 / 存为 PDF">打印</button>
+    <button class="btn" id="btnView">预览</button>
+  </div>
+  <button class="btn btn-primary" id="btnExport">⬇ 导出 Word</button>
+</div>
+
+<div class="app">
+  <div class="panel" id="panel">
+    <div class="import-info" id="importInfo"></div>
+
+    <details class="panel-sec" open>
+      <summary><span class="dot"></span>排版预设</summary>
+      <div class="panel-body">
+        <div class="field">
+          <select id="presetSelect"></select>
+        </div>
+        <div class="hint" style="margin:6px 0 0;font-size:11px">选择预设后仍可逐项微调，改动不会影响预设本身。</div>
+      </div>
+    </details>
+
+    <details class="panel-sec" open>
+      <summary><span class="dot"></span>页面设置</summary>
+      <div class="panel-body">
+        <div class="row">
+          <div class="field" style="flex:1.3">
+            <label>纸张</label>
+            <select data-bind="page.size" id="selPaper"></select>
+          </div>
+          <div class="field" style="flex:1">
+            <label>方向</label>
+            <select data-bind="page.orientation">
+              <option value="portrait">纵向</option>
+              <option value="landscape">横向</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:4px"><label>页边距（毫米）</label></div>
+        <div class="row">
+          <div class="field unit-input"><label>上</label><input type="number" step="0.5" data-bind="page.mt"><span>mm</span></div>
+          <div class="field unit-input"><label>下</label><input type="number" step="0.5" data-bind="page.mb"><span>mm</span></div>
+        </div>
+        <div class="row">
+          <div class="field unit-input"><label>左</label><input type="number" step="0.5" data-bind="page.ml"><span>mm</span></div>
+          <div class="field unit-input"><label>右</label><input type="number" step="0.5" data-bind="page.mr"><span>mm</span></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel-sec" open>
+      <summary><span class="dot"></span>正文样式</summary>
+      <div class="panel-body">
+        <div class="row">
+          <div class="field"><label>中文字体</label><select data-bind="body.cn" data-fonts="cn"></select></div>
+          <div class="field"><label>英文字体</label><select data-bind="body.en" data-fonts="en"></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>字号</label><select data-bind="body.size" data-sizes></select></div>
+          <div class="field"><label>对齐</label><select data-bind="body.align" data-aligns></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>行距方式</label>
+            <select data-bind="body.lineMode">
+              <option value="multiple">倍数行距</option>
+              <option value="exact">固定值（磅）</option>
+            </select>
+          </div>
+          <div class="field unit-input"><label>行距</label><input type="number" step="0.05" min="0.8" data-bind="body.line"><span id="lineUnit">倍</span></div>
+        </div>
+        <div class="row">
+          <div class="field unit-input"><label>首行缩进</label><input type="number" step="0.5" min="0" data-bind="body.firstLine"><span>字符</span></div>
+          <div class="field unit-input"><label>段前</label><input type="number" step="1" min="0" data-bind="body.before"><span>磅</span></div>
+          <div class="field unit-input"><label>段后</label><input type="number" step="1" min="0" data-bind="body.after"><span>磅</span></div>
+        </div>
+        <label class="chk"><input type="checkbox" data-bind="body.bold">正文加粗</label>
+      </div>
+    </details>
+
+    <details class="panel-sec">
+      <summary><span class="dot"></span>标题一 / 二 / 三</summary>
+      <div class="panel-body" id="headingFields"></div>
+      <div class="panel-body" style="padding-top:0">
+        <div class="hint" style="font-size:11px;margin:0">在内容中用 <code># </code> <code>## </code> <code>### </code> 标记标题层级。</div>
+      </div>
+    </details>
+
+    <details class="panel-sec">
+      <summary><span class="dot"></span>页眉与页脚</summary>
+      <div class="panel-body">
+        <div class="field"><label>页眉文字</label><input type="text" data-bind="header.text" placeholder="留空则不显示"></div>
+        <div class="row">
+          <div class="field"><label>页眉对齐</label><select data-bind="header.align" data-aligns></select></div>
+          <div class="field"><label>页眉字号</label><select data-bind="header.size" data-sizes></select></div>
+        </div>
+        <div class="field" style="margin-top:8px"><label>页脚文字</label><input type="text" data-bind="footer.text" placeholder="留空则不显示"></div>
+        <label class="chk"><input type="checkbox" data-bind="footer.pageNumber">显示页码</label>
+      </div>
+    </details>
+
+    <details class="panel-sec">
+      <summary><span class="dot"></span>导出</summary>
+      <div class="panel-body">
+        <div class="field"><label>文件名</label><input type="text" data-bind="fileName" placeholder="未命名文档"></div>
+        <button class="btn btn-primary export-btn" id="btnExport2">⬇ 导出 Word (.docx)</button>
+        <div class="hint" style="font-size:11px;margin:9px 0 0">导出使用与预览完全一致的字体、字号、行距与页边距参数。</div>
+      </div>
+    </details>
+  </div>
+
+  <div class="editor-wrap">
+    <div class="editor-bar">
+      <span class="tag">分段</span>
+      <select id="splitMode">
+        <option value="blank">按空行分段</option>
+        <option value="line">每行一段</option>
+      </select>
+      <div class="grow"></div>
+      <button class="btn mini" id="btnDetect" title="自动把「一、」「第一章」「摘要」等短行识别为标题">识别标题</button>
+      <button class="btn mini" id="btnDemo">示例</button>
+      <button class="btn mini" id="btnClear">清空</button>
+    </div>
+    <textarea id="content" spellcheck="false" placeholder="在此粘贴或输入正文……
+
+用 # 表示标题一，## 表示标题二，### 表示标题三。
+以 - 或 • 开头的行会排成项目符号。
+
+也可以直接拖一个 .docx 模板进来，自动读取它的排版参数。"></textarea>
+    <div class="editor-foot">
+      <span><span class="k">段落</span> <b id="statPara">0</b></span>
+      <span><span class="k">字数</span> <b id="statWord">0</b></span>
+      <span><span class="k">页数</span> <b id="statPage">0</b></span>
+      <span style="margin-left:auto" id="statHint">自动保存</span>
+    </div>
+  </div>
+
+  <div class="preview" id="previewScroll">
+    <div class="preview-scale" id="previewScale">
+      <div class="pages" id="pages"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="ruleModal">
+  <div class="modal">
+    <div class="modal-h">
+      <div>
+        <h3>用文字描述模板</h3>
+        <div class="sub">每行一条规则，用逗号或空格分隔属性，会自动解析成排版参数</div>
+      </div>
+    </div>
+    <div class="modal-b">
+      <p class="hint">
+        支持的字号：初号 小初 一号 小一 二号 小二 三号 小三 四号 小四 五号 小五 六号，也可写 <code>12pt</code>。<br>
+        支持的行距：<code>1.5倍行距</code>、<code>固定值28磅</code>；缩进：<code>首行缩进2字符</code>。
+      </p>
+      <textarea id="ruleText" spellcheck="false"></textarea>
+      <div class="chips">
+        <span class="chip" data-fill="ruleGov">党政公文</span>
+        <span class="chip" data-fill="ruleThesis">学术论文</span>
+        <span class="chip" data-fill="ruleLetter">商务信函</span>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" id="ruleCancel">取消</button>
+      <button class="btn btn-primary" id="ruleApply">解析并应用</button>
+    </div>
+  </div>
+</div>
+
+<div class="dropmask" id="dropmask">松开鼠标，读取该 Word 模板</div>
+<div class="toast-wrap" id="toastWrap"></div>
+<input type="file" id="fileDocx" accept=".docx" style="display:none">
+<input type="file" id="fileJson" accept=".json" style="display:none">
+
+<script>
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const PAPER = {
+  A4:[210,297], A3:[297,420], A5:[148,210], B5:[176,250],
+  Letter:[215.9,279.4], Legal:[215.9,355.6]
+};
+const CN_FONTS = ['宋体','仿宋','仿宋_GB2312','黑体','楷体','楷体_GB2312','微软雅黑','等线','方正小标宋简体','华文中宋','思源宋体','苹方'];
+const EN_FONTS = ['Times New Roman','Arial','Calibri','Cambria','Georgia','Verdana','Consolas','Garamond'];
+const SIZES = [
+  [42,'初号'],[36,'小初'],[26,'一号'],[24,'小一'],[22,'二号'],[18,'小二'],
+  [16,'三号'],[15,'小三'],[14,'四号'],[12,'小四'],[10.5,'五号'],[9,'小五'],
+  [7.5,'六号'],[6.5,'小六']
+];
+const ALIGNS = [['justify','两端对齐'],['left','左对齐'],['center','居中'],['right','右对齐']];
+
+const DOCX_CDNS = [
+  'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js',
+  'https://unpkg.com/docx@8.5.0/build/index.umd.js',
+  'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.js'
+];
+const JSZIP_CDNS = [
+  'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+];
+
+function baseState(){
+  return {
+    fileName:'未命名文档',
+    page:{ size:'A4', orientation:'portrait', mt:25.4, mb:25.4, ml:31.8, mr:31.8 },
+    body:{ cn:'宋体', en:'Times New Roman', size:12, bold:false, align:'justify',
+           lineMode:'multiple', line:1.5, firstLine:2, before:0, after:0 },
+    h1:{ cn:'黑体', en:'Times New Roman', size:16, bold:true, align:'center', before:12, after:12 },
+    h2:{ cn:'黑体', en:'Times New Roman', size:14, bold:true, align:'left', before:12, after:6 },
+    h3:{ cn:'黑体', en:'Times New Roman', size:12, bold:true, align:'left', before:6, after:6 },
+    header:{ text:'', align:'center', size:9 },
+    footer:{ text:'', pageNumber:true, size:9 }
+  };
+}
+
+const PRESETS = {
+  general:{ label:'通用文档', patch:{} },
+  gov:{ label:'党政公文（GB/T 9704）', patch:{
+    page:{ mt:37, mb:35, ml:28, mr:26 },
+    body:{ cn:'仿宋_GB2312', en:'Times New Roman', size:16, lineMode:'exact', line:28, firstLine:2, before:0, after:0 },
+    h1:{ cn:'方正小标宋简体', size:22, bold:false, align:'center', before:0, after:18 },
+    h2:{ cn:'黑体', size:16, bold:false, align:'left', before:6, after:6 },
+    h3:{ cn:'楷体_GB2312', size:16, bold:true, align:'left', before:6, after:6 },
+    footer:{ pageNumber:true, size:14 }
+  }},
+  thesis:{ label:'学术论文', patch:{
+    page:{ mt:25, mb:25, ml:30, mr:30 },
+    body:{ cn:'宋体', en:'Times New Roman', size:12, lineMode:'multiple', line:1.5, firstLine:2 },
+    h1:{ cn:'黑体', size:16, bold:true, align:'center', before:18, after:12 },
+    h2:{ cn:'黑体', size:14, bold:true, align:'left', before:12, after:6 },
+    h3:{ cn:'黑体', size:12, bold:true, align:'left', before:6, after:6 }
+  }},
+  business:{ label:'商务报告', patch:{
+    page:{ mt:22, mb:22, ml:22, mr:22 },
+    body:{ cn:'微软雅黑', en:'Calibri', size:10.5, lineMode:'multiple', line:1.5, firstLine:0, before:0, after:6 },
+    h1:{ cn:'微软雅黑', en:'Calibri', size:18, bold:true, align:'left', before:18, after:10 },
+    h2:{ cn:'微软雅黑', en:'Calibri', size:14, bold:true, align:'left', before:14, after:6 },
+    h3:{ cn:'微软雅黑', en:'Calibri', size:11, bold:true, align:'left', before:10, after:4 },
+    header:{ text:'', align:'right', size:9 }
+  }},
+  essay:{ label:'随笔 / 阅读稿', patch:{
+    page:{ mt:30, mb:30, ml:35, mr:35 },
+    body:{ cn:'宋体', en:'Garamond', size:12, lineMode:'multiple', line:1.75, firstLine:2 },
+    h1:{ cn:'黑体', size:18, bold:false, align:'center', before:0, after:18 },
+    h2:{ cn:'黑体', size:13, bold:false, align:'left', before:12, after:6 },
+    h3:{ cn:'楷体', size:12, bold:true, align:'left', before:8, after:4 }
+  }}
+};
+
+const RULE_TEMPLATES = {
+  ruleGov:`标题一：方正小标宋简体，二号，居中
+标题二：黑体，三号，左对齐
+正文：仿宋_GB2312，三号，固定值28磅，首行缩进2字符，两端对齐
+页边距：上37 下35 左28 右26`,
+  ruleThesis:`标题一：黑体，三号，居中，段前18磅，段后12磅
+标题二：黑体，四号，左对齐
+标题三：黑体，小四，加粗
+正文：宋体，小四，1.5倍行距，首行缩进2字符
+页边距：上下25，左右30`,
+  ruleLetter:`正文：宋体，小四，1.5倍行距，首行缩进0字符
+标题一：黑体，小三，居中
+页边距：上下25.4 左右31.8`
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function deepMerge(t, s){
+  for(const k in s){
+    if(s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])){
+      t[k] = deepMerge(t[k] ? {...t[k]} : {}, s[k]);
+    } else t[k] = s[k];
+  }
+  return t;
+}
+function getPath(o, p){ return p.split('.').reduce((a,k)=> (a==null?a:a[k]), o); }
+function setPath(o, p, v){
+  const parts = p.split('.'); const last = parts.pop();
+  const t = parts.reduce((a,k)=> a[k], o); t[last] = v;
+}
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  $('#toastWrap').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='.3s'; setTimeout(()=>el.remove(),320); }, type==='err'?4200:2400);
+}
+function sizeLabel(pt){
+  const hit = SIZES.find(s => Math.abs(s[0]-pt) < 0.01);
+  return hit ? `${hit[1]}（${pt}pt）` : `${pt}pt`;
+}
+function nearestSize(pt){
+  let best = SIZES[0], d = Infinity;
+  for(const s of SIZES){ const dd = Math.abs(s[0]-pt); if(dd < d){ d = dd; best = s; } }
+  return best[0];
+}
+function loadScript(urls){
+  return new Promise((resolve, reject)=>{
+    let i = 0;
+    const next = ()=>{
+      if(i >= urls.length) return reject(new Error('全部源加载失败'));
+      const s = document.createElement('script');
+      s.src = urls[i++];
+      s.onload = ()=> resolve();
+      s.onerror = ()=>{ s.remove(); next(); };
+      document.head.appendChild(s);
+    };
+    next();
+  });
+}
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+let state = baseState();
+let contentText = '';
+let saveTimer = null;
+
+function buildSelects(){
+  const ps = $('#presetSelect');
+  ps.innerHTML = Object.keys(PRESETS).map(k=>`<option value="${k}">${PRESETS[k].label}</option>`).join('')
+               + '<option value="">自定义</option>';
+
+  const pp = $('#selPaper');
+  pp.innerHTML = Object.keys(PAPER).map(k=>`<option value="${k}">${k}　${PAPER[k][0]}×${PAPER[k][1]}mm</option>`).join('');
+
+  $$('select[data-fonts="cn"]').forEach(sel=>{
+    sel.innerHTML = CN_FONTS.map(f=>`<option value="${f}">${f}</option>`).join('');
+  });
+  $$('select[data-fonts="en"]').forEach(sel=>{
+    sel.innerHTML = EN_FONTS.map(f=>`<option value="${f}">${f}</option>`).join('');
+  });
+  $$('select[data-sizes]').forEach(sel=>{
+    sel.innerHTML = SIZES.map(s=>`<option value="${s[0]}">${s[1]}（${s[0]}pt）</option>`).join('');
+  });
+  $$('select[data-aligns]').forEach(sel=>{
+    sel.innerHTML = ALIGNS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
+  });
+
+  const box = $('#headingFields');
+  const names = { h1:'标题一（#）', h2:'标题二（##）', h3:'标题三（###）' };
+  box.innerHTML = ['h1','h2','h3'].map(k=>`
+    <div style="margin-bottom:12px">
+      <div style="font-size:11.5px;color:#6b7280;margin-bottom:5px;font-weight:500">${names[k]}</div>
+      <div class="row">
+        <select data-bind="${k}.cn" data-fonts="cn" style="flex:1.2"></select>
+        <select data-bind="${k}.size" data-sizes></select>
+      </div>
+      <div class="row" style="margin-top:7px">
+        <select data-bind="${k}.align" data-aligns></select>
+        <div class="unit-input"><input type="number" step="1" min="0" data-bind="${k}.before" title="段前"><span>前</span></div>
+        <div class="unit-input"><input type="number" step="1" min="0" data-bind="${k}.after" title="段后"><span>后</span></div>
+      </div>
+      <label class="chk" style="margin-top:2px"><input type="checkbox" data-bind="${k}.bold">加粗</label>
+    </div>`).join('');
+
+  $$('select[data-fonts="cn"]').forEach(sel=>{ if(!sel.children.length) sel.innerHTML = CN_FONTS.map(f=>`<option value="${f}">${f}</option>`).join(''); });
+  $$('select[data-sizes]').forEach(sel=>{ if(!sel.children.length) sel.innerHTML = SIZES.map(s=>`<option value="${s[0]}">${s[1]}（${s[0]}pt）</option>`).join(''); });
+  $$('select[data-aligns]').forEach(sel=>{ if(!sel.children.length) sel.innerHTML = ALIGNS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join(''); });
+}
+
+function syncInputs(){
+  $$('[data-bind]').forEach(el=>{
+    const path = el.dataset.bind;
+    let v = getPath(state, path);
+    if(v === undefined || v === null) v = '';
+    if(el.type === 'checkbox') el.checked = !!v;
+    else el.value = String(v);
+  });
+  $('#lineUnit').textContent = state.body.lineMode === 'exact' ? '磅' : '倍';
+  $('#presetSelect').value = state.presetId === undefined ? 'general' : state.presetId;
+}
+
+function bindInputs(){
+  const panel = $('#panel');
+  panel.addEventListener('input', onFieldChange);
+  panel.addEventListener('change', onFieldChange);
+  $('#presetSelect').addEventListener('change', e=>{
+    const key = e.target.value;
+    applyPreset(key);
+  });
+}
+
+function onFieldChange(e){
+  const el = e.target.closest('[data-bind]');
+  if(!el) return;
+  const path = el.dataset.bind;
+  let v;
+  if(el.type === 'checkbox') v = el.checked;
+  else if(el.type === 'number'){ v = parseFloat(el.value); if(isNaN(v)) return; }
+  else if(el.tagName === 'SELECT' && el.hasAttribute('data-sizes')) v = parseFloat(el.value);
+  else v = el.value;
+
+  setPath(state, path, v);
+
+  if(path !== 'fileName'){
+    state.presetId = '';
+    if($('#presetSelect').value !== '') $('#presetSelect').value = '';
+  }
+
+  if(path === 'body.lineMode') $('#lineUnit').textContent = v === 'exact' ? '磅' : '倍';
+  if(path === 'page.size' || path === 'page.orientation'){ }
+
+  render();
+  scheduleSave();
+}
+
+function applyPreset(key, silent){
+  const p = PRESETS[key];
+  if(!p) return;
+  const next = baseState();
+  deepMerge(next, p.patch);
+  next.fileName = state.fileName;
+  state = next;
+  state.presetId = key;
+  syncInputs();
+  render();
+  scheduleSave();
+  if(!silent) toast('已应用预设：' + p.label, 'ok');
+}
+
+function parseBlocks(text, mode){
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  let buf = [];
+
+  const flush = ()=>{
+    if(!buf.length) return;
+    const t = buf.join('\n').trim();
+    if(t) blocks.push({ type:'p', text:t });
+    buf = [];
+  };
+
+  lines.forEach(raw=>{
+    const line = raw.replace(/\s+$/, '');
+    if(!line.trim()){
+      if(mode !== 'line') flush();
+      return;
+    }
+    let m = line.match(/^\s*(#{1,3})\s+(.+)$/);
+    if(m){
+      flush();
+      blocks.push({ type:'h', level: m[1].length, text: m[2].trim() });
+      return;
+    }
+    m = line.match(/^\s*[-*•·]\s+(.+)$/);
+    if(m){
+      flush();
+      blocks.push({ type:'li', text: m[1].trim() });
+      return;
+    }
+    buf.push(line);
+    if(mode === 'line') flush();
+  });
+  flush();
+  return blocks.filter(b => b.text && b.text.trim().length);
+}
+
+function detectHeadings(){
+  const ta = $('#content');
+  const lines = ta.value.split('\n');
+  const isHead = l=>{
+    const t = l.trim();
+    if(!t || t.length > 30) return false;
+    if(/^#{1,3}\s/.test(t)) return false;
+    return /^(第[一二三四五六七八九十百\d]+[章节篇部分]\s*|摘\s*要$|引\s*言$|结\s*论$|参考文献$|致\s*谢$|附\s*录|Abstract$|Introduction$|Conclusion$|References$)/i.test(t)
+        || /^[一二三四五六七八九十]+、/.test(t)
+        || /^（[一二三四五六七八九十]+）/.test(t)
+        || /^\d+(\.\d+){0,2}\s+\S/.test(t);
+  };
+  let changed = 0;
+  const out = lines.map(l=>{
+    if(isHead(l)){ changed++; return '## ' + l.trim(); }
+    return l;
+  });
+  ta.value = out.join('\n');
+  onContentChange(true);
+  toast(changed ? `识别到 ${changed} 处标题，已加 ## 标记` : '没有识别到明显的标题行', changed ? 'ok' : '');
+}
+
+function pageSizeMM(){
+  let [w, h] = PAPER[state.page.size] || PAPER.A4;
+  if(state.page.orientation === 'landscape'){ const t = w; w = h; h = t; }
+  return { w, h };
+}
+
+function alignCSS(a){ return a === 'justify' ? 'justify' : a; }
+
+function fontCSS(cn, en){
+  return `"${cn}", "${en}", "${cn === '宋体' ? 'SimSun' : cn}", serif`;
+}
+
+function blockStyleFor(b){
+  let conf, isHeading = false;
+  if(b.type === 'h'){
+    conf = state[b.level === 1 ? 'h1' : b.level === 2 ? 'h2' : 'h3'];
+    isHeading = true;
+  } else conf = state.body;
+
+  const size = conf.size;
+  const lh = state.body.lineMode === 'exact' ? state.body.line : state.body.line;
+  const lineCSS = state.body.lineMode === 'exact' ? `${lh}pt` : String(state.body.line);
+  const indent = (!isHeading && b.type === 'p') ? state.body.firstLine : 0;
+
+  return {
+    fontFamily: fontCSS(conf.cn, conf.en),
+    fontSize: size + 'pt',
+    lineHeight: lineCSS,
+    fontWeight: conf.bold ? '700' : '400',
+    textAlign: alignCSS(conf.align),
+    textIndent: indent > 0 ? indent + 'em' : '0',
+    padTop: (conf.before || 0) + 'pt',
+    padBottom: (conf.after || 0) + 'pt'
+  };
+}
+
+function makeBlockEl(b, isCont){
+  const s = blockStyleFor(b);
+  const div = document.createElement('div');
+  div.className = 'p' + (b.type === 'li' ? ' list' : '');
+  div.style.fontFamily = s.fontFamily;
+  div.style.fontSize = s.fontSize;
+  div.style.lineHeight = s.lineHeight;
+  div.style.fontWeight = s.fontWeight;
+  div.style.textAlign = s.textAlign;
+  div.style.paddingTop = isCont ? '0' : s.padTop;
+  div.style.paddingBottom = s.padBottom;
+
+  if(b.type === 'li'){
+    div.style.textIndent = '0';
+    div.style.paddingLeft = '2em';
+    const mk = document.createElement('span');
+    mk.className = 'marker';
+    mk.textContent = isCont ? '' : '•';
+    const tx = document.createElement('span');
+    tx.className = 'txt'; tx.textContent = b.text;
+    div.appendChild(mk); div.appendChild(tx);
+  } else {
+    div.style.textIndent = isCont ? '0' : s.textIndent;
+    div.textContent = b.text;
+  }
+  return div;
+}
+
+function setBlockText(el, str){
+  const tx = el.querySelector('.txt');
+  if(tx) tx.textContent = str;
+  else el.textContent = str;
+}
+
+function fitChars(el, text, room){
+  let lo = 1, hi = text.length, best = 0;
+  while(lo <= hi){
+    const mid = (lo + hi) >> 1;
+    setBlockText(el, text.slice(0, mid));
+    if(el.offsetHeight <= room){ best = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  if(best > 0 && best < text.length){
+    const tail = text.slice(Math.max(0, best - 12), best);
+    const m = tail.match(/[\s，。、；：！？,.;:!?）」』】》]/g);
+    if(m){
+      const idx = text.slice(0, best).lastIndexOf(m[m.length - 1]);
+      if(idx > best - 12 && idx > 0) best = idx + 1;
+    }
+  }
+  setBlockText(el, text.slice(0, best));
+  return best;
+}
+
+let renderToken = 0;
+function render(){
+  const token = ++renderToken;
+  const { w: PW, h: PH } = pageSizeMM();
+  const { mt, mb, ml, mr } = state.page;
+  const contentW = Math.max(10, PW - ml - mr);
+  const contentH = Math.max(10, PH - mt - mb);
+
+  const pagesEl = $('#pages');
+  pagesEl.innerHTML = '';
+
+  const blocks = parseBlocks(contentText, $('#splitMode').value);
+
+  const plain = blocks.map(b=>b.text).join('');
+  const words = (plain.match(/[\u4e00-\u9fa5]/g) || []).length + (plain.match(/[A-Za-z0-9]+/g) || []).length;
+
+  let pageIndex = 0;
+  const makePage = ()=>{
+    pageIndex++;
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.style.width = PW + 'mm';
+    page.style.height = PH + 'mm';
+
+    if(state.header.text){
+      const hd = document.createElement('div');
+      hd.className = 'page-hd';
+      hd.style.position = 'absolute';
+      hd.style.top = Math.max(8, mt * 0.4) + 'mm';
+      hd.style.left = ml + 'mm';
+      hd.style.width = contentW + 'mm';
+      hd.style.textAlign = alignCSS(state.header.align);
+      hd.style.fontFamily = fontCSS('宋体','Times New Roman');
+      hd.style.fontSize = state.header.size + 'pt';
+      hd.textContent = state.header.text;
+      page.appendChild(hd);
+    }
+
+    if(state.footer.text || state.footer.pageNumber){
+      const ft = document.createElement('div');
+      ft.className = 'page-ft';
+      ft.style.position = 'absolute';
+      ft.style.bottom = Math.max(6, mb * 0.35) + 'mm';
+      ft.style.left = ml + 'mm';
+      ft.style.width = contentW + 'mm';
+      ft.style.textAlign = 'center';
+      ft.style.fontFamily = fontCSS('宋体','Times New Roman');
+      ft.style.fontSize = state.footer.size + 'pt';
+      ft.textContent = (state.footer.text || '') + (state.footer.pageNumber ? (state.footer.text ? '　' : '') + `- ${pageIndex} -` : '');
+      page.appendChild(ft);
+    }
+
+    const box = document.createElement('div');
+    box.className = 'page-content';
+    box.style.top = mt + 'mm';
+    box.style.left = ml + 'mm';
+    box.style.width = contentW + 'mm';
+    box.style.height = contentH + 'mm';
+    page.appendChild(box);
+    return page;
+  };
+
+  let page = makePage();
+  pagesEl.appendChild(page);
+  let box = page.querySelector('.page-content');
+  const pxPerMM = 96 / 25.4;
+  const avail = box.clientHeight || Math.max(40, contentH * pxPerMM);
+  let used = 0;
+
+  const newPage = ()=>{
+    page = makePage();
+    pagesEl.appendChild(page);
+    box = page.querySelector('.page-content');
+    used = 0;
+  };
+
+  blocks.forEach(b=>{
+    let rest = b.text;
+    let isCont = false;
+    let guard = 0;
+
+    while(rest && guard++ < 400){
+      const el = makeBlockEl({ ...b, text: rest }, isCont);
+      box.appendChild(el);
+      const h = el.offsetHeight;
+      const room = avail - used;
+      const minLine = parseFloat(getComputedStyle(el).lineHeight) || 20;
+
+      if(h <= room){
+        used += h;
+        break;
+      }
+
+      if(room >= minLine * 1.5){
+        const cut = fitChars(el, rest, room - 1);
+        if(cut > 0 && cut < rest.length){
+          used = avail;
+          rest = rest.slice(cut);
+          isCont = true;
+          newPage();
+          continue;
+        }
+      }
+
+      box.removeChild(el);
+      if(used === 0){
+        box.appendChild(makeBlockEl({ ...b, text: rest }, isCont));
+        used = avail;
+        break;
+      }
+      newPage();
+    }
+  });
+
+  $('#statPara').textContent = blocks.length;
+  $('#statWord').textContent = words;
+  $('#statPage').textContent = pagesEl.children.length;
+
+  if(token !== renderToken) return;
+  fitScale();
+}
+
+function fitScale(){
+  const scroll = $('#previewScroll');
+  const pages = $('#pages');
+  const wrap = $('#previewScale');
+  const first = pages.firstElementChild;
+  if(!first) return;
+  const pw = first.offsetWidth;
+  const ph = pages.offsetHeight;
+  const availW = scroll.clientWidth - 44;
+  const scale = Math.min(1, availW / pw);
+  pages.style.transform = `scale(${scale})`;
+  wrap.style.width = Math.round(pw * scale) + 'px';
+  wrap.style.height = Math.round(ph * scale) + 'px';
+}
+
+function qAll(root, local){ return Array.from(root.getElementsByTagNameNS(W_NS, local)); }
+function q1(root, local){ return root.getElementsByTagNameNS(W_NS, local)[0] || null; }
+function wAttr(el, name){ return el ? el.getAttributeNS(W_NS, name) : null; }
+
+function readRunProps(rPr){
+  const out = {};
+  if(!rPr) return out;
+  const fonts = q1(rPr, 'rFonts');
+  if(fonts){
+    const ea = wAttr(fonts, 'eastAsia');
+    const ascii = wAttr(fonts, 'ascii');
+    if(ea) out.cn = ea;
+    if(ascii) out.en = ascii;
+  }
+  const sz = q1(rPr, 'sz');
+  if(sz){ const v = parseFloat(wAttr(sz, 'val')); if(v) out.size = v / 2; }
+  const b = q1(rPr, 'b');
+  if(b){
+    const v = wAttr(b, 'val');
+    out.bold = !(v === '0' || v === 'false');
+  }
+  return out;
+}
+
+function readParaProps(pPr){
+  const out = {};
+  if(!pPr) return out;
+  const sp = q1(pPr, 'spacing');
+  if(sp){
+    const line = parseFloat(wAttr(sp, 'line'));
+    const rule = wAttr(sp, 'lineRule') || 'auto';
+    const before = parseFloat(wAttr(sp, 'before'));
+    const after = parseFloat(wAttr(sp, 'after'));
+    if(!isNaN(line)){ out.lineRaw = line; out.lineRule = rule; }
+    if(!isNaN(before)) out.before = Math.round(before / 20);
+    if(!isNaN(after)) out.after = Math.round(after / 20);
+  }
+  const ind = q1(pPr, 'ind');
+  if(ind){
+    const chars = parseFloat(wAttr(ind, 'firstLineChars'));
+    const fl = parseFloat(wAttr(ind, 'firstLine'));
+    if(!isNaN(chars)) out.firstLine = chars / 100;
+    else if(!isNaN(fl)) out.firstLineTwips = fl;
+  }
+  const jc = q1(pPr, 'jc');
+  if(jc){
+    const v = wAttr(jc, 'val');
+    out.align = ({ both:'justify', center:'center', left:'left', start:'left', right:'right', end:'right', distribute:'justify' })[v] || 'justify';
+  }
+  return out;
+}
+
+async function parseDocxTemplate(file){
+  if(!window.JSZip) await loadScript(JSZIP_CDNS);
+
+  const zip = await window.JSZip.loadAsync(file);
+  const docFile = zip.file('word/document.xml');
+  if(!docFile) throw new Error('不是有效的 .docx 文件');
+
+  const docXml = new DOMParser().parseFromString(await docFile.async('string'), 'application/xml');
+  const zipStyles = zip.file('word/styles.xml');
+  const stylesXml = zipStyles
+    ? new DOMParser().parseFromString(await zipStyles.async('string'), 'application/xml')
+    : null;
+
+  const patch = { page:{}, body:{}, h1:{}, h2:{}, h3:{}, header:{}, footer:{} };
+  const notes = [];
+
+  const sect = q1(docXml, 'sectPr');
+  if(sect){
+    const pgSz = q1(sect, 'pgSz');
+    if(pgSz){
+      const w = parseFloat(wAttr(pgSz, 'w')) / 56.6929;
+      const h = parseFloat(wAttr(pgSz, 'h')) / 56.6929;
+      const orient = wAttr(pgSz, 'orient');
+      let matched = null;
+      for(const k in PAPER){
+        const [pw, ph] = PAPER[k];
+        if(Math.abs(pw - w) < 2 && Math.abs(ph - h) < 2){ matched = { key:k, o:'portrait' }; break; }
+        if(Math.abs(ph - w) < 2 && Math.abs(pw - h) < 2){ matched = { key:k, o:'landscape' }; break; }
+      }
+      if(matched){ patch.page.size = matched.key; patch.page.orientation = matched.o; }
+      else if(!isNaN(w) && !isNaN(h) && w > 0 && h > 0){
+        patch.page.size = 'A4';
+        patch.page.orientation = w > h ? 'landscape' : 'portrait';
+        notes.push(`纸张 ${w.toFixed(0)}×${h.toFixed(0)}mm 不在预设内，已按 A4 近似`);
+      }
+      if(orient === 'landscape') patch.page.orientation = 'landscape';
+    }
+    const pgMar = q1(sect, 'pgMar');
+    if(pgMar){
+      const toMM = v => Math.round(parseFloat(v) / 56.6929 * 10) / 10;
+      const t = wAttr(pgMar, 'top'), btm = wAttr(pgMar, 'bottom'),
+            l = wAttr(pgMar, 'left'), r = wAttr(pgMar, 'right');
+      if(t && !isNaN(parseFloat(t))) patch.page.mt = toMM(t);
+      if(btm && !isNaN(parseFloat(btm))) patch.page.mb = toMM(btm);
+      if(l && !isNaN(parseFloat(l))) patch.page.ml = toMM(l);
+      if(r && !isNaN(parseFloat(r))) patch.page.mr = toMM(r);
+    }
+  }
+
+  let baseRun = {}, basePara = {};
+  if(stylesXml){
+    const dd = q1(stylesXml, 'docDefaults');
+    if(dd){
+      const rd = q1(dd, 'rPrDefault');
+      if(rd) baseRun = readRunProps(q1(rd, 'rPr'));
+      const pd = q1(dd, 'pPrDefault');
+      if(pd) basePara = readParaProps(q1(pd, 'pPr'));
+    }
+  }
+
+  const styleMap = {};
+  let normalStyle = null;
+  if(stylesXml){
+    qAll(stylesXml, 'style').forEach(st=>{
+      const type = wAttr(st, 'type');
+      if(type !== 'paragraph') return;
+      const id = wAttr(st, 'styleId');
+      const nameEl = q1(st, 'name');
+      const name = (wAttr(nameEl, 'val') || '').toLowerCase();
+      const isDefault = wAttr(st, 'default') === '1' || wAttr(st, 'default') === 'true';
+      const rec = { id, name, run: readRunProps(q1(st, 'rPr')), para: readParaProps(q1(st, 'pPr')) };
+      if(name) styleMap[name] = rec;
+      if(isDefault || name === 'normal' || name === '正文') normalStyle = rec;
+    });
+  }
+
+  let directRun = {}, directPara = {};
+  try{
+    const cands = [];
+    for(const para of qAll(docXml, 'p')){
+      const txt = qAll(para, 't').map(t=>t.textContent).join('').trim();
+      if(txt.length < 10) continue;
+      const pPr = q1(para, 'pPr');
+      const styleId = pPr ? wAttr(q1(pPr, 'pStyle'), 'val') : null;
+      if(styleId && /heading|标题/i.test(styleId)) continue;
+      cands.push({ para, pPr, len: txt.length });
+    }
+    cands.sort((a,b)=> b.len - a.len);
+    for(const c of cands.slice(0, 4)){
+      const pPr = c.pPr;
+      let run = {};
+      if(pPr){
+        const rPrInP = q1(pPr, 'rPr');
+        if(rPrInP) run = readRunProps(rPrInP);
+        directPara = readParaProps(pPr);
+      }
+      if(!run.size){
+        const r = q1(c.para, 'r');
+        const rPr = r ? q1(r, 'rPr') : null;
+        if(rPr) run = readRunProps(rPr);
+      }
+      if(run.size || run.cn){ directRun = run; break; }
+    }
+  }catch(e){ }
+
+  const headingDirect = {};
+  try{
+    for(const para of qAll(docXml, 'p')){
+      const pPr = q1(para, 'pPr');
+      if(!pPr) continue;
+      const sid = wAttr(q1(pPr, 'pStyle'), 'val');
+      if(!sid) continue;
+      const m = sid.match(/^Heading\s*([1-9])$/i) || sid.match(/^标题\s*([1-9])$/) || sid.match(/^([1-9])$/);
+      if(!m) continue;
+      const lvl = parseInt(m[1]);
+      if(headingDirect[lvl]) continue;
+      const runEl = q1(para, 'r');
+      let run = runEl ? readRunProps(q1(runEl, 'rPr')) : {};
+      if(!run.size && !run.cn){
+        const rPrMark = q1(pPr, 'rPr');
+        if(rPrMark) run = readRunProps(rPrMark);
+      }
+      headingDirect[lvl] = { run, para: readParaProps(pPr) };
+    }
+  }catch(e){ }
+
+  const bodyRun = { ...baseRun, ...(normalStyle ? normalStyle.run : {}), ...directRun };
+  const bodyPara = { ...basePara, ...(normalStyle ? normalStyle.para : {}), ...directPara };
+
+  if(bodyRun.cn) patch.body.cn = bodyRun.cn;
+  if(bodyRun.en) patch.body.en = bodyRun.en;
+  if(bodyRun.size) patch.body.size = nearestSize(bodyRun.size);
+  patch.body.bold = !!bodyRun.bold;
+  if(bodyPara.align) patch.body.align = bodyPara.align;
+  if(bodyPara.before !== undefined) patch.body.before = bodyPara.before;
+  if(bodyPara.after !== undefined) patch.body.after = bodyPara.after;
+
+  const bodySize = bodyRun.size || 12;
+  if(bodyPara.lineRaw !== undefined){
+    if(bodyPara.lineRule === 'auto' || !bodyPara.lineRule){
+      patch.body.lineMode = 'multiple';
+      let mult = bodyPara.lineRaw / 240;
+      mult = Math.round(mult * 100) / 100;
+      patch.body.line = Math.min(3.5, Math.max(0.9, mult));
+    } else {
+      patch.body.lineMode = 'exact';
+      patch.body.line = Math.round(bodyPara.lineRaw / 20 * 2) / 2;
+    }
+  }
+  if(bodyPara.firstLine !== undefined) patch.body.firstLine = Math.round(bodyPara.firstLine * 10) / 10;
+  else if(bodyPara.firstLineTwips) patch.body.firstLine = Math.round(bodyPara.firstLineTwips / (bodySize * 20) * 10) / 10;
+
+  const headKeys = ['h1','h2','h3'];
+  for(let i = 1; i <= 3; i++){
+    const rec = styleMap['heading ' + i] || styleMap['标题 ' + i] ||
+                Object.values(styleMap).find(r=> r.id === 'Heading' + i || r.id === String(i));
+    const dir = headingDirect[i];
+    if(!rec && !dir) continue;
+    const key = headKeys[i-1];
+    const run = { ...(rec ? rec.run : {}), ...(dir ? dir.run : {}) };
+    const para = { ...(rec ? rec.para : {}), ...(dir ? dir.para : {}) };
+    if(run.cn) patch[key].cn = run.cn;
+    if(run.en) patch[key].en = run.en;
+    if(run.size) patch[key].size = nearestSize(run.size);
+    if(run.bold !== undefined) patch[key].bold = !!run.bold;
+    if(para.align) patch[key].align = para.align;
+    if(para.before !== undefined) patch[key].before = para.before;
+    if(para.after !== undefined) patch[key].after = para.after;
+  }
+
+  try{
+    for(const name of Object.keys(zip.files)){
+      if(/^word\/header\d*\.xml$/.test(name)){
+        const xml = await zip.file(name).async('string');
+        const d = new DOMParser().parseFromString(xml, 'application/xml');
+        const txt = qAll(d, 't').map(t=>t.textContent).join('').trim();
+        if(txt && !patch.header.text) patch.header.text = txt.slice(0, 40);
+        break;
+      }
+    }
+    for(const name of Object.keys(zip.files)){
+      if(/^word\/footer\d*\.xml$/.test(name)){
+        const xml = await zip.file(name).async('string');
+        const d = new DOMParser().parseFromString(xml, 'application/xml');
+        const ft = q1(d, 'footer');
+        const hasPageField = qAll(d, 'instrText').some(t=>/PAGE/i.test(t.textContent));
+        patch.footer.pageNumber = hasPageField;
+        const txt = qAll(d, 't').map(t=>t.textContent).join('').trim();
+        if(txt && !/^\d+$/.test(txt)) patch.footer.text = txt.slice(0, 40);
+        break;
+      }
+    }
+  }catch(e){ }
+
+  return { patch, notes, docText: extractDocText(docXml) };
+}
+
+function extractDocText(docXml){
+  try{
+    const out = [];
+    for(const para of qAll(docXml, 'p')){
+      const txt = qAll(para, 't').map(t=>t.textContent).join('').replace(/\s+/g,' ').trim();
+      if(!txt) continue;
+      const pPr = q1(para, 'pPr');
+      const sid = pPr ? wAttr(q1(pPr, 'pStyle'), 'val') : null;
+      let lvl = 0;
+      if(sid){
+        const m = sid.match(/^Heading\s*([1-3])$/i) || sid.match(/^标题\s*([1-3])$/) || sid.match(/^([1-3])$/);
+        if(m) lvl = parseInt(m[1]);
+      }
+      out.push((lvl ? '#'.repeat(lvl) + ' ' : '') + txt);
+    }
+    return out.join('\n\n');
+  }catch(e){ return ''; }
+}
+
+function applyDocxPatch(patch, notes, fileName){
+  const keepFileName = state.fileName;
+  const next = baseState();
+  deepMerge(next, {
+    page: patch.page, body: patch.body,
+    h1: patch.h1, h2: patch.h2, h3: patch.h3,
+    header: patch.header, footer: patch.footer
+  });
+  next.fileName = (!keepFileName || keepFileName === '未命名文档')
+    ? (fileName || keepFileName || '未命名文档')
+    : keepFileName;
+  next.presetId = '';
+  state = next;
+  syncInputs();
+  render();
+  scheduleSave();
+
+  const b = state.body;
+  const info = $('#importInfo');
+  const parts = [
+    `<b>已读取模板：</b>${fileName || '未命名'}`,
+    `正文：${b.cn} / ${sizeLabel(b.size)}`,
+    `行距：${b.lineMode === 'exact' ? '固定值 ' + b.line + ' 磅' : b.line + ' 倍'}　缩进：${b.firstLine} 字符`,
+    `页边距：上${state.page.mt} 下${state.page.mb} 左${state.page.ml} 右${state.page.mr} mm`,
+    `标题：${state.h1.cn} ${sizeLabel(state.h1.size)}`
+  ];
+  if(notes && notes.length) parts.push(`<span class="warn">${notes.join('；')}</span>`);
+  info.innerHTML = parts.join('<br>');
+  info.style.display = 'block';
+}
+
+function fillFromTemplateText(docText){
+  if(!docText) return false;
+  if(contentText.trim()) return false;
+  $('#content').value = docText;
+  onContentChange();
+  return true;
+}
+
+const SIZE_NAME_MAP = {
+  '初号':42,'小初':36,'一号':26,'小一':24,'二号':22,'小二':18,
+  '三号':16,'小三':15,'四号':14,'小四':12,'五号':10.5,'小五':9,'六号':7.5,'小六':6.5
+};
+
+function parseRules(text){
+  const lines = text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const patch = { page:{}, body:{}, h1:{}, h2:{}, h3:{} };
+  const applied = [];
+  const fontPool = [...CN_FONTS, ...EN_FONTS, '仿宋GB2312', '方正仿宋']
+    .filter((v,i,a)=> a.indexOf(v) === i)
+    .sort((a,b)=> b.length - a.length);
+
+  lines.forEach(line=>{
+    const m = line.match(/^([^:：]+)[:：]\s*(.+)$/);
+    if(!m) return;
+    const target = m[1].replace(/\s/g,'');
+    const rest = m[2];
+
+    if(/页边距/.test(target)){
+      const num = k=>{
+        const mm = rest.match(new RegExp(k + '\\s*([\\d.]+)'));
+        return mm ? parseFloat(mm[1]) : null;
+      };
+      const t = num('上'), b = num('下'), l = num('左'), r = num('右');
+      if(t!==null) patch.page.mt = t;
+      if(b!==null) patch.page.mb = b;
+      if(l!==null) patch.page.ml = l;
+      if(r!==null) patch.page.mr = r;
+      applied.push('页边距');
+      return;
+    }
+
+    let key = null;
+    if(/^正文$|^body$/i.test(target)) key = 'body';
+    else if(/^(标题一|标题1|一级标题|h1|大标题)$/i.test(target)) key = 'h1';
+    else if(/^(标题二|标题2|二级标题|h2|小标题)$/i.test(target)) key = 'h2';
+    else if(/^(标题三|标题3|三级标题|h3)$/i.test(target)) key = 'h3';
+    if(!key) return;
+
+    const tokens = rest.split(/[,，;；\s]+/).filter(Boolean);
+    const joined = rest.replace(/\s+/g, '');
+    tokens.forEach(tk=>{
+      const f = fontPool.find(f=> joined.includes(f));
+      if(f && !patch[key].cn){
+        const name = f === '仿宋GB2312' ? '仿宋_GB2312' : f === '方正仿宋' ? '仿宋' : f;
+        if(CN_FONTS.includes(name)) patch[key].cn = name;
+        else if(EN_FONTS.includes(name)) patch[key].en = name;
+      }
+      const szName = Object.keys(SIZE_NAME_MAP).find(s=> tk.includes(s));
+      if(szName){ patch[key].size = SIZE_NAME_MAP[szName]; return; }
+      const szPt = tk.match(/([\d.]+)\s*pt/i);
+      if(szPt){ patch[key].size = nearestSize(parseFloat(szPt[1])); return; }
+    });
+
+    const g = rest.replace(/\s+/g,'');
+    const lineMult = g.match(/([\d.]+)\s*倍行距/);
+    const lineExact = g.match(/固定值([\d.]+)磅/);
+    if(lineMult && key === 'body'){
+      patch.body.lineMode = 'multiple';
+      patch.body.line = parseFloat(lineMult[1]);
+    }
+    if(lineExact && key === 'body'){
+      patch.body.lineMode = 'exact';
+      patch.body.line = parseFloat(lineExact[1]);
+    }
+    const ind = g.match(/首行缩进([\d.]+)字符/);
+    if(ind) patch[key].firstLine = parseFloat(ind[1]);
+    const before = g.match(/段前([\d.]+)磅/);
+    if(before) patch[key].before = parseFloat(before[1]);
+    const after = g.match(/段后([\d.]+)磅/);
+    if(after) patch[key].after = parseFloat(after[1]);
+    if(/加粗/.test(g)) patch[key].bold = true;
+    if(/居中/.test(g)) patch[key].align = 'center';
+    else if(/左对齐/.test(g)) patch[key].align = 'left';
+    else if(/右对齐/.test(g)) patch[key].align = 'right';
+    else if(/两端对齐/.test(g)) patch[key].align = 'justify';
+
+    applied.push(target);
+  });
+
+  return { patch, applied };
+}
+
+async function exportDocx(){
+  const blocks = parseBlocks(contentText, $('#splitMode').value);
+  if(!blocks.length){ toast('内容为空，先输入或粘贴一些正文', 'err'); return; }
+
+  const btn = $('#btnExport');
+  const oldTxt = btn.textContent;
+  btn.textContent = '生成中…'; btn.disabled = true;
+
+  try{
+    if(!window.docx) await loadScript(DOCX_CDNS);
+    if(!window.docx) throw new Error('docx 库未能加载');
+    const blob = await buildDocxBlob(blocks);
+    const name = (state.fileName || '未命名文档').replace(/[\\/:*?"<>|]/g,'_');
+    downloadBlob(blob, name + '.docx');
+    toast('已导出 .docx', 'ok');
+  }catch(err){
+    console.error(err);
+    exportDocFallback(blocks);
+  }finally{
+    btn.textContent = oldTxt; btn.disabled = false;
+  }
+}
+
+async function buildDocxBlob(blocks){
+  const D = window.docx;
+  const { Document, Packer, Paragraph, TextRun, AlignmentType, Header, Footer, PageNumber, convertMillimetersToTwip } = D;
+
+  const { w: PW, h: PH } = pageSizeMM();
+  const p = state.page;
+
+  const alignMap = { justify:'both', left:'left', center:'center', right:'right' };
+  const fontOf = (cn, en)=> ({ ascii: en || cn, hAnsi: en || cn, eastAsia: cn, cs: en || cn });
+
+  const spacingOf = (conf)=>{
+    const s = {
+      before: Math.round((conf.before || 0) * 20),
+      after: Math.round((conf.after || 0) * 20)
+    };
+    if(state.body.lineMode === 'exact'){
+      s.line = Math.round(state.body.line * 20);
+      s.lineRule = 'exact';
+    } else {
+      s.line = Math.round(state.body.line * 240);
+      s.lineRule = 'auto';
+    }
+    return s;
+  };
+
+  const mkPara = (b)=>{
+    let conf, isH = false;
+    if(b.type === 'h'){ conf = state[b.level === 1 ? 'h1' : b.level === 2 ? 'h2' : 'h3']; isH = true; }
+    else conf = state.body;
+
+    const indentChars = (!isH && b.type === 'p') ? state.body.firstLine : 0;
+    const opts = {
+      alignment: alignMap[conf.align] || 'both',
+      spacing: spacingOf(conf),
+      children: [new TextRun({
+        text: (b.type === 'li' ? '• ' : '') + b.text,
+        bold: !!conf.bold,
+        size: Math.round(conf.size * 2),
+        color: '000000',
+        font: fontOf(conf.cn, conf.en)
+      })]
+    };
+    if(isH){
+      opts.heading = b.level === 1 ? D.HeadingLevel.HEADING_1
+                   : b.level === 2 ? D.HeadingLevel.HEADING_2
+                   : D.HeadingLevel.HEADING_3;
+    }
+    if(indentChars > 0){
+      opts.indent = { firstLine: Math.round(indentChars * conf.size * 20) };
+    }
+    return new Paragraph(opts);
+  };
+
+  const children = blocks.map(mkPara);
+
+  const sectionProps = {
+    page: {
+      size: {
+        width: convertMillimetersToTwip(PW),
+        height: convertMillimetersToTwip(PH),
+        orientation: state.page.orientation === 'landscape' ? 'landscape' : 'portrait'
+      },
+      margin: {
+        top: convertMillimetersToTwip(p.mt),
+        bottom: convertMillimetersToTwip(p.mb),
+        left: convertMillimetersToTwip(p.ml),
+        right: convertMillimetersToTwip(p.mr),
+        header: convertMillimetersToTwip(Math.max(8, p.mt * 0.4)),
+        footer: convertMillimetersToTwip(Math.max(6, p.mb * 0.35))
+      }
+    }
+  };
+
+  if(state.header.text){
+    sectionProps.headers = {
+      default: new Header({
+        children: [new Paragraph({
+          alignment: alignMap[state.header.align] || 'center',
+          children: [new TextRun({
+            text: state.header.text,
+            size: Math.round(state.header.size * 2),
+            font: fontOf('宋体','Times New Roman')
+          })]
+        })]
+      })
+    };
+  }
+
+  if(state.footer.text || state.footer.pageNumber){
+    const runs = [];
+    if(state.footer.text) runs.push(new TextRun({
+      text: state.footer.text + '　',
+      size: Math.round(state.footer.size * 2),
+      font: fontOf('宋体','Times New Roman')
+    }));
+    if(state.footer.pageNumber){
+      runs.push(new TextRun({
+        text: '- ',
+        size: Math.round(state.footer.size * 2),
+        font: fontOf('宋体','Times New Roman')
+      }));
+      runs.push(new TextRun({
+        children: [PageNumber.CURRENT],
+        size: Math.round(state.footer.size * 2),
+        font: fontOf('宋体','Times New Roman')
+      }));
+      runs.push(new TextRun({
+        text: ' -',
+        size: Math.round(state.footer.size * 2),
+        font: fontOf('宋体','Times New Roman')
+      }));
+    }
+    sectionProps.footers = {
+      default: new Footer({ children: [new Paragraph({ alignment: 'center', children: runs })] })
+    };
+  }
+
+  const doc = new Document({
+    creator: 'Word 排版器',
+    title: state.fileName || '文档',
+    styles: {
+      default: {
+        document: {
+          run: {
+            size: Math.round(state.body.size * 2),
+            color: '000000',
+            font: fontOf(state.body.cn, state.body.en)
+          }
+        }
+      }
+    },
+    sections: [{ properties: sectionProps, children }]
+  });
+
+  return await Packer.toBlob(doc);
+}
+
+function exportDocFallback(blocks){
+  const { w: PW, h: PH } = pageSizeMM();
+  const p = state.page;
+  const s = state.body;
+  const lh = s.lineMode === 'exact' ? `${s.line}pt` : `${s.line * s.size * 1.2}pt`;
+  const alignMap = { justify:'justify', left:'left', center:'center', right:'right' };
+
+  const paraHTML = b => {
+    let conf, isH = false;
+    if(b.type === 'h'){ conf = state[b.level===1?'h1':b.level===2?'h2':'h3']; isH = true; }
+    else conf = state.body;
+    const ind = (!isH && b.type==='p') ? state.body.firstLine : 0;
+    const st = [
+      `font-family:"${conf.cn}","${conf.en}";`,
+      `font-size:${conf.size}pt;`,
+      `line-height:${lh};`,
+      `font-weight:${conf.bold?'bold':'normal'};`,
+      `text-align:${alignMap[conf.align]||'justify'};`,
+      `margin:${conf.before||0}pt 0 ${conf.after||0}pt 0;`,
+      ind>0 ? `text-indent:${ind*conf.size}pt;` : 'text-indent:0;',
+      b.type==='li' ? 'margin-left:24pt;' : ''
+    ].join('');
+    const txt = (b.type==='li'?'• ':'') + b.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+    return `<p style="${st}">${txt}</p>`;
+  };
+
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8">
+<title>${state.fileName||'文档'}</title>
+<style>
+@page{ size:${PW}mm ${PH}mm; margin:${p.mt}mm ${p.mr}mm ${p.mb}mm ${p.ml}mm; }
+body{ font-family:"${s.cn}"; font-size:${s.size}pt; }
+p{ margin:0; }
+</style></head>
+<body>${blocks.map(paraHTML).join('\n')}</body></html>`;
+
+  const blob = new Blob(['\ufeff' + html], { type:'application/msword' });
+  const name = (state.fileName || '未命名文档').replace(/[\\/:*?"<>|]/g,'_');
+  downloadBlob(blob, name + '.doc');
+  toast('已导出为 Word 兼容格式（.doc），用 Word 打开即可', 'ok');
+}
+
+const LS_KEY = 'word-typesetter-v1';
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify({ state, content: contentText, split: $('#splitMode').value }));
+      const hint = $('#statHint');
+      if(hint){ hint.textContent = '已自动保存'; }
+    }catch(e){ }
+  }, 500);
+}
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    const data = JSON.parse(raw);
+    if(data.state){
+      state = deepMerge(baseState(), data.state);
+      state.fileName = data.state.fileName || '未命名文档';
+      state.presetId = data.state.presetId || '';
+    }
+    if(typeof data.content === 'string') contentText = data.content;
+    if(data.split) $('#splitMode').value = data.split;
+    return true;
+  }catch(e){ return false; }
+}
+
+function onContentChange(silent){
+  contentText = $('#content').value;
+  render();
+  if(!silent) scheduleSave();
+}
+
+let inputTimer = null;
+function initEvents(){
+  $('#content').addEventListener('input', ()=>{
+    contentText = $('#content').value;
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(()=>{ render(); scheduleSave(); }, 90);
+  });
+  $('#splitMode').addEventListener('change', ()=>{ render(); scheduleSave(); });
+
+  $('#btnClear').addEventListener('click', ()=>{
+    if(!$('#content').value.trim()) return;
+    $('#content').value = '';
+    onContentChange();
+    toast('已清空正文');
+  });
+
+  $('#btnDemo').addEventListener('click', ()=>{
+    $('#content').value = DEMO_TEXT;
+    onContentChange();
+    toast('已填入示例内容', 'ok');
+  });
+
+  $('#btnDetect').addEventListener('click', detectHeadings);
+
+  $('#btnPrint').addEventListener('click', ()=>{
+    fitScale();
+    setTimeout(()=>window.print(), 120);
+  });
+
+  $('#btnImport').addEventListener('click', ()=> $('#fileDocx').click());
+  $('#fileDocx').addEventListener('change', async e=>{
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!f) return;
+    await handleDocx(f);
+  });
+
+  async function handleDocx(file){
+    if(!/\.docx$/i.test(file.name)){
+      toast('请选择 .docx 文件（老版 .doc 需要先在 Word 里另存为 .docx）', 'err');
+      return;
+    }
+    toast('正在读取模板…');
+    try{
+      const { patch, notes, docText } = await parseDocxTemplate(file);
+      applyDocxPatch(patch, notes, file.name.replace(/\.docx$/i,''));
+      const filled = fillFromTemplateText(docText);
+      toast(filled ? '模板已应用，并导入了该文档的正文' : '模板已应用', 'ok');
+    }catch(err){
+      console.error(err);
+      toast('模板解析失败：' + err.message, 'err');
+    }
+  }
+
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e=>{
+    if(!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+    dragDepth++; $('#dropmask').classList.add('on');
+  });
+  window.addEventListener('dragleave', ()=>{
+    dragDepth = Math.max(0, dragDepth - 1);
+    if(!dragDepth) $('#dropmask').classList.remove('on');
+  });
+  window.addEventListener('dragover', e=> e.preventDefault());
+  window.addEventListener('drop', async e=>{
+    e.preventDefault(); dragDepth = 0; $('#dropmask').classList.remove('on');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(!f) return;
+    if(/\.docx$/i.test(f.name)) await handleDocx(f);
+    else if(/\.json$/i.test(f.name)) loadTemplateFile(f);
+    else toast('只能拖入 .docx 模板或 .json 方案', 'err');
+  });
+
+  $('#btnExport').addEventListener('click', exportDocx);
+  $('#btnExport2').addEventListener('click', exportDocx);
+
+  $('#btnSaveTpl').addEventListener('click', ()=>{
+    const payload = { app:'word-typesetter', version:1, state, savedAt:new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+    const name = (state.fileName || '排版方案').replace(/[\\/:*?"<>|]/g,'_');
+    downloadBlob(blob, name + '-排版方案.json');
+    toast('方案已保存为 .json', 'ok');
+  });
+  $('#btnLoadTpl').addEventListener('click', ()=> $('#fileJson').click());
+  $('#fileJson').addEventListener('change', e=>{
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(f) loadTemplateFile(f);
+  });
+  function loadTemplateFile(file){
+    const r = new FileReader();
+    r.onload = ()=>{
+      try{
+        const data = JSON.parse(r.result);
+        if(!data.state) throw new Error('文件格式不正确');
+        const keep = state.fileName;
+        state = deepMerge(baseState(), data.state);
+        if(!state.fileName) state.fileName = keep;
+        syncInputs(); render(); scheduleSave();
+        toast('方案已载入', 'ok');
+      }catch(err){ toast('载入失败：' + err.message, 'err'); }
+    };
+    r.readAsText(file);
+  }
+
+  $('#btnRule').addEventListener('click', ()=>{
+    if(!$('#ruleText').value.trim()) $('#ruleText').value = RULE_TEMPLATES.ruleThesis;
+    $('#ruleModal').classList.add('on');
+  });
+  $('#ruleCancel').addEventListener('click', ()=> $('#ruleModal').classList.remove('on'));
+  $('#ruleModal').addEventListener('click', e=>{
+    if(e.target === $('#ruleModal')) $('#ruleModal').classList.remove('on');
+  });
+  $$('[data-fill]').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      $('#ruleText').value = RULE_TEMPLATES[chip.dataset.fill] || '';
+    });
+  });
+  $('#ruleApply').addEventListener('click', ()=>{
+    const { patch, applied } = parseRules($('#ruleText').value);
+    if(!applied.length){ toast('没有识别到可用规则，检查是否写成「正文：宋体，小四」这样的格式', 'err'); return; }
+    const keep = state.fileName;
+    const next = baseState();
+    deepMerge(next, { page:patch.page, body:patch.body, h1:patch.h1, h2:patch.h2, h3:patch.h3 });
+    next.fileName = keep;
+    next.presetId = '';
+    state = next;
+    syncInputs(); render(); scheduleSave();
+    $('#ruleModal').classList.remove('on');
+    toast(`已应用 ${applied.length} 条规则`, 'ok');
+  });
+
+  $('#btnView').addEventListener('click', ()=>{
+    const on = document.body.classList.toggle('show-preview');
+    $('#btnView').textContent = on ? '编辑' : '预览';
+    if(on) setTimeout(fitScale, 60);
+  });
+
+  document.addEventListener('keydown', e=>{
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){
+      e.preventDefault();
+      exportDocx();
+    }
+    if(e.key === 'Escape') $('#ruleModal').classList.remove('on');
+  });
+
+  window.addEventListener('resize', ()=> fitScale());
+}
+
+const DEMO_TEXT = `# 关于推进智能办公工具建设的实施方案
+
+为提升日常文档处理效率，规范材料排版格式，结合工作实际，制定本方案。
+
+## 一、总体要求
+
+坚持统一规范、简便易用的原则，形成"一次定模板、长期复用"的排版机制，减少重复调整格式所耗费的时间。
+
+### （一）主要目标
+
+- 统一文档的字体、字号与行距标准
+- 建立可复用的模板库与排版参数
+- 实现从内容到成稿的一键导出
+
+## 二、重点任务
+
+围绕模板管理、内容编排、成果输出三个环节推进工作，具体包括：
+
+- 梳理现有常用文种，明确各自的排版参数
+- 建立模板导入机制，支持直接读取已有的 Word 文档
+- 打通预览与导出流程，做到所见即所得
+
+## 三、保障措施
+
+加强统筹协调，明确责任分工，确保各项任务按期完成。同时做好经验总结，及时固化为规范。
+
+以上方案，请结合实际认真贯彻落实。`;
+
+function boot(){
+  buildSelects();
+  bindInputs();
+
+  const saved = loadSaved();
+  if(!saved){
+    state.presetId = 'general';
+    contentText = DEMO_TEXT;
+  }
+  $('#content').value = contentText || '';
+  syncInputs();
+
+  initEvents();
+  render();
+  requestAnimationFrame(()=>{ fitScale(); });
+
+  loadScript(JSZIP_CDNS).catch(()=>{});
+  loadScript(DOCX_CDNS).catch(()=>{});
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
